@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luoghi della Cultura di Napoli | Mappa Interattiva</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Marker Cluster CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    
+    <!-- Font Awesome per icone -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Stili personalizzati -->
+    <style>
+        :root {
+            --primary-color: #0052a5;
+            --primary-dark: #003c7a;
+            --primary-light: #4a7fbb;
+            --secondary-color: #e74c3c;
+            --accent-color: #ffc107;
+            --dark-color: #2c3e50;
+            --light-color: #f8f9fa;
+            --gray-color: #6c757d;
+            --gray-light: #e9ecef;
+            --success-color: #27ae60;
+            --border-radius: 10px;
+            --box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            --transition: all 0.3s ease;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            color: var(--dark-color);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        /* Header migliorato */
+        .header {
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-color) 100%);
+            color: white;
+            padding: 1.8rem 2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="%23003973" fill-opacity="0.1" d="M0,160L48,170.7C96,181,192,203,288,202.7C384,203,480,181,576,154.7C672,128,768,96,864,96C960,96,1056,128,1152,133.3C1248,139,1344,117,1392,106.7L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>');
+            background-size: cover;
+        }
+        
+        .header-content {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.2rem;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+        }
+        
+        .header h2 {
+            font-size: 1.1rem;
+            font-weight: 400;
+            opacity: 0.9;
+            max-width: 800px;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 0.8rem;
+            margin-top: 1.2rem;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border-radius: 50px;
+            border: none;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.9rem;
+        }
+        
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: var(--dark-color);
+        }
+        
+        .btn-primary:hover {
+            background-color: #ffb300;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(255, 193, 7, 0.2);
+        }
+        
+        .btn-secondary {
+            background-color: transparent;
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .btn-secondary:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .container {
+            display: flex;
+            flex-direction: column;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem 1rem;
+            gap: 1.5rem;
+        }
+        
+        @media (min-width: 1200px) {
+            .container {
+                flex-direction: row;
+            }
+        }
+        
+        /* Mappa migliorata */
+        .map-container {
+            flex: 1;
+            height: 65vh;
+            min-height: 550px;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: var(--box-shadow);
+            position: relative;
+            border: 5px solid white;
+        }
+        
+        @media (min-width: 1200px) {
+            .map-container {
+                margin-right: 0;
+            }
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* Overlay informazioni mappa RIMPICCIOLITO */
+        .map-overlay {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--border-radius);
+            padding: 1rem;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+            max-width: 220px; /* Ridotto da 300px */
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        
+        .map-overlay h3 {
+            color: var(--primary-color);
+            margin-bottom: 0.8rem;
+            font-size: 1rem; /* Ridotto */
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .map-overlay p {
+            font-size: 0.85rem; /* Ridotto */
+            color: var(--gray-color);
+            line-height: 1.4;
+            margin-bottom: 0.8rem;
+        }
+        
+        .overlay-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.8rem;
+            margin-top: 0.5rem;
+        }
+        
+        .overlay-stat {
+            background: linear-gradient(135deg, var(--light-color) 0%, #e9ecef 100%);
+            padding: 0.7rem;
+            border-radius: 8px;
+            text-align: center;
+            border-left: 3px solid var(--primary-color);
+        }
+        
+        .overlay-stat-value {
+            font-size: 1.3rem; /* Ridotto */
+            font-weight: 700;
+            color: var(--primary-color);
+            line-height: 1;
+            margin-bottom: 0.3rem;
+        }
+        
+        .overlay-stat-label {
+            font-size: 0.75rem; /* Ridotto */
+            color: var(--gray-color);
+            font-weight: 500;
+        }
+        
+        /* Sidebar migliorata */
+        .sidebar {
+            width: 100%;
+            background-color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            max-height: 65vh;
+        }
+        
+        @media (min-width: 1200px) {
+            .sidebar {
+                width: 350px;
+            }
+        }
+        
+        .sidebar-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 1.2rem;
+        }
+        
+        .sidebar-header h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.3rem;
+            margin-bottom: 0.3rem;
+        }
+        
+        .sidebar-header p {
+            opacity: 0.9;
+            font-size: 0.85rem;
+        }
+        
+        .sidebar-content {
+            padding: 1.2rem;
+            overflow-y: auto;
+            flex: 1;
+        }
+        
+        /* Stats migliorate */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .stat-box {
+            background: linear-gradient(135deg, var(--light-color) 0%, #e9ecef 100%);
+            padding: 1rem;
+            border-radius: var(--border-radius);
+            text-align: center;
+            border-left: 4px solid var(--primary-color);
+            transition: var(--transition);
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.05);
+        }
+        
+        .stat-box:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.08);
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            line-height: 1;
+            margin-bottom: 0.3rem;
+        }
+        
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--gray-color);
+            font-weight: 500;
+        }
+        
+        /* Legenda migliorata con scroll */
+        .legend-container {
+            margin-top: 1.2rem;
+        }
+        
+        .legend-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .legend-header h4 {
+            font-size: 1.1rem;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .legend-scroll-container {
+            max-height: 200px; /* Ridotto */
+            overflow-y: auto;
+            padding-right: 0.5rem;
+            border-radius: var(--border-radius);
+            background-color: var(--light-color);
+            padding: 0.8rem;
+        }
+        
+        /* Scrollbar personalizzata */
+        .legend-scroll-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .legend-scroll-container::-webkit-scrollbar-track {
+            background: var(--gray-light);
+            border-radius: 10px;
+        }
+        
+        .legend-scroll-container::-webkit-scrollbar-thumb {
+            background: var(--primary-light);
+            border-radius: 10px;
+        }
+        
+        .legend-scroll-container::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-color);
+        }
+        
+        .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 0.7rem;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            padding: 0.6rem;
+            background-color: white;
+            border-radius: 8px;
+            transition: var(--transition);
+            cursor: pointer;
+            border: 1px solid var(--gray-light);
+        }
+        
+        .legend-item:hover {
+            background-color: rgba(0, 82, 165, 0.05);
+            border-color: var(--primary-light);
+        }
+        
+        .legend-item.active {
+            background-color: rgba(0, 82, 165, 0.1);
+            border-color: var(--primary-color);
+        }
+        
+        .legend-icon {
+            width: 24px;
+            height: 24px;
+            margin-right: 10px;
+            filter: drop-shadow(1px 1px 2px rgba(0,0,0,0.1));
+        }
+        
+        .legend-text {
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        
+        /* Filtri migliorati */
+        .filters {
+            background-color: var(--light-color);
+            border-radius: var(--border-radius);
+            padding: 1.2rem;
+            margin-top: 1.2rem;
+        }
+        
+        .filters h4 {
+            color: var(--primary-color);
+            margin-bottom: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.1rem;
+        }
+        
+        .filter-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+        }
+        
+        .filter-btn {
+            padding: 0.5rem 0.9rem;
+            background-color: white;
+            border: 1px solid var(--gray-light);
+            border-radius: 50px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .filter-btn:hover {
+            background-color: var(--primary-light);
+            color: white;
+            border-color: var(--primary-light);
+        }
+        
+        .filter-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+        
+        /* Istruzioni migliorate */
+        .instructions {
+            background: linear-gradient(135deg, #fff9e6 0%, #fff3cd 100%);
+            border-left: 4px solid var(--accent-color);
+            padding: 1.2rem;
+            margin-top: 1.5rem;
+            border-radius: var(--border-radius);
+        }
+        
+        .instructions h4 {
+            color: #856404;
+            margin-bottom: 0.7rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.1rem;
+        }
+        
+        .instructions-list {
+            list-style: none;
+        }
+        
+        .instructions-list li {
+            margin-bottom: 0.6rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.6rem;
+        }
+        
+        .instructions-list i {
+            color: var(--accent-color);
+            margin-top: 0.2rem;
+            font-size: 0.9rem;
+        }
+        
+        .instructions-list div {
+            font-size: 0.85rem;
+        }
+        
+        /* Footer migliorato */
+        .footer {
+            text-align: center;
+            padding: 1.5rem 1rem;
+            color: var(--gray-color);
+            background-color: var(--dark-color);
+            margin-top: 1.5rem;
+        }
+        
+        .footer-content {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        .footer-link {
+            color: var(--gray-light);
+            text-decoration: none;
+            transition: var(--transition);
+            font-size: 0.9rem;
+        }
+        
+        .footer-link:hover {
+            color: white;
+        }
+        
+        .footer-copyright {
+            font-size: 0.85rem;
+            opacity: 0.8;
+            line-height: 1.5;
+        }
+        
+        /* Popup migliorato */
+        .popup-content {
+            max-width: 280px;
+        }
+        
+        .popup-image {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        
+        .popup-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.2rem;
+            margin-bottom: 6px;
+            color: var(--primary-color);
+            line-height: 1.3;
+        }
+        
+        .popup-info {
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+        
+        .popup-tag {
+            display: inline-block;
+            background-color: var(--primary-light);
+            color: white;
+            padding: 3px 8px;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            margin-top: 4px;
+            font-weight: 500;
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .header h2 {
+                font-size: 1rem;
+            }
+            
+            .map-overlay {
+                position: relative;
+                top: 0;
+                left: 0;
+                max-width: 100%;
+                margin-bottom: 1rem;
+                margin-top: 1rem;
+            }
+            
+            .map-container {
+                height: 60vh;
+                min-height: 450px;
+            }
+            
+            .legend-grid {
+                grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            }
+            
+            .sidebar {
+                max-height: none;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .header {
+                padding: 1.5rem 1rem;
+            }
+            
+            .header h1 {
+                font-size: 1.6rem;
+            }
+            
+            .header-actions {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .container {
+                padding: 1rem 0.8rem;
+            }
+            
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Animazioni */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+        
+        /* Cluster personalizzati più piccoli */
+        .marker-cluster-small {
+            width: 30px !important;
+            height: 30px !important;
+            font-size: 12px !important;
+        }
+        
+        .marker-cluster-medium {
+            width: 40px !important;
+            height: 40px !important;
+            font-size: 14px !important;
+        }
+        
+        .marker-cluster-large {
+            width: 50px !important;
+            height: 50px !important;
+            font-size: 16px !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <h1><i class="fas fa-landmark"></i> Luoghi della Cultura di Napoli</h1>
+            <h2>Esplora il patrimonio culturale di Napoli attraverso questa mappa interattiva</h2>
+            <div class="header-actions">
+                <button class="btn btn-primary" id="zoomToNapoli">
+                    <i class="fas fa-map-marker-alt"></i> Centra su Napoli
+                </button>
+                <button class="btn btn-secondary" id="showAllMarkers">
+                    <i class="fas fa-eye"></i> Mostra tutti
+                </button>
+                <button class="btn btn-secondary" id="resetFilters">
+                    <i class="fas fa-filter"></i> Resetta filtri
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="map-container fade-in">
+            <div id="map"></div>
+            <!-- Overlay informazioni mappa RIMPICCIOLITO -->
+            <div class="map-overlay">
+                <h3><i class="fas fa-info-circle"></i> Info Mappa</h3>
+                <p>Zoomma per espandere i cluster e scoprire i dettagli sui luoghi culturali di Napoli.</p>
+                <div class="overlay-stats">
+                    <div class="overlay-stat">
+                        <div class="overlay-stat-value" id="overlay-total-markers">0</div>
+                        <div class="overlay-stat-label">Luoghi totali</div>
+                    </div>
+                    <div class="overlay-stat">
+                        <div class="overlay-stat-value" id="overlay-visible-markers">0</div>
+                        <div class="overlay-stat-label">Visibili</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="sidebar fade-in">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-sliders-h"></i> Controlli & Legenda</h3>
+                <p>Filtra per tipologia e personalizza la tua esplorazione</p>
+            </div>
+            
+            <div class="sidebar-content">
+                <div class="stats">
+                    <div class="stat-box">
+                        <div class="stat-value" id="total-markers">0</div>
+                        <div class="stat-label">Luoghi totali</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="visible-markers">0</div>
+                        <div class="stat-label">Luoghi visibili</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="clusters-count">0</div>
+                        <div class="stat-label">Cluster attivi</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="filtered-count">0</div>
+                        <div class="stat-label">Filtrati</div>
+                    </div>
+                </div>
+                
+                <div class="legend-container">
+                    <div class="legend-header">
+                        <h4><i class="fas fa-layer-group"></i> Tipologie di Luoghi</h4>
+                        <span class="stat-label" id="legend-count">9 tipologie</span>
+                    </div>
+                    
+                    <div class="legend-scroll-container">
+                        <div class="legend-grid" id="legend-content">
+                            <!-- La legenda verrà popolata dinamicamente da JavaScript -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="filters">
+                    <h4><i class="fas fa-filter"></i> Filtra per Tipologia</h4>
+                    <div class="filter-buttons" id="filter-buttons">
+                        <!-- I filtri verranno popolati dinamicamente da JavaScript -->
+                    </div>
+                </div>
+                
+                <div class="instructions">
+                    <h4><i class="fas fa-graduation-cap"></i> Come usare la mappa:</h4>
+                    <ul class="instructions-list">
+                        <li>
+                            <i class="fas fa-search-plus"></i>
+                            <div><strong>Zoom</strong>: Usa la rotellina del mouse o i controlli +/-</div>
+                        </li>
+                        <li>
+                            <i class="fas fa-object-group"></i>
+                            <div><strong>Cluster</strong>: I cerchi con numeri raggruppano più luoghi</div>
+                        </li>
+                        <li>
+                            <i class="fas fa-map-pin"></i>
+                            <div><strong>Marker</strong>: Clicca per vedere i dettagli del luogo</div>
+                        </li>
+                        <li>
+                            <i class="fas fa-filter"></i>
+                            <div><strong>Filtri</strong>: Usa i pulsanti per filtrare per tipologia</div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <div class="footer-content">
+            <div class="footer-links">
+                <a href="https://leafletjs.com/" class="footer-link" target="_blank">
+                    <i class="fas fa-map"></i> Leaflet
+                </a>
+                <a href="https://www.openstreetmap.org/" class="footer-link" target="_blank">
+                    <i class="fas fa-globe-europe"></i> OpenStreetMap
+                </a>
+                <a href="https://github.com/Leaflet/Leaflet.markercluster" class="footer-link" target="_blank">
+                    <i class="fas fa-code-branch"></i> MarkerCluster
+                </a>
+            </div>
+            <p class="footer-copyright">
+                Realizzato per l'esercitazione "Cluster Maps e Leaflet" - Prof.ssa Maria Luigia Rauseo<br>
+                Dati dimostrativi - Non utilizzare per scopi commerciali
+            </p>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Marker Cluster JS -->
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    
+    <!-- jQuery per $.getJSON -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <script>
+        // Inizializzazione mappa con vista su Napoli
+        var map = L.map('map').setView([40.8518, 14.2681], 13); // Zoom leggermente aumentato
+        
+        // Aggiunta del layer OpenStreetMap con stile migliore
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+            maxZoom: 18,
+            className: 'map-tiles'
+        }).addTo(map);
+        
+        // 1) Dichiarazione del marker cluster group con raggio ridotto per evitare troppi marker sovrapposti
+        var markers = L.markerClusterGroup({
+            maxClusterRadius: 60, // Ridotto da 80 per cluster più piccoli
+            spiderfyOnMaxZoom: true,
+            showCoverageOnHover: false,
+            zoomToBoundsOnClick: true,
+            chunkedLoading: true,
+            disableClusteringAtZoom: 17, // Disabilita clustering a zoom alti
+            iconCreateFunction: function(cluster) {
+                var childCount = cluster.getChildCount();
+                var size = 'small';
+                
+                if (childCount < 10) {
+                    size = 'small';
+                } else if (childCount < 30) {
+                    size = 'medium';
+                } else {
+                    size = 'large';
+                }
+                
+                return L.divIcon({
+                    html: '<div class="cluster-icon">' + childCount + '</div>',
+                    className: 'marker-cluster marker-cluster-' + size,
+                    iconSize: L.point(40, 40)
+                });
+            }
+        });
+        
+        // Tipologie di luoghi della cultura con relative icone e colori
+        var tipologie = {
+            'museo': { nome: 'Museo', colore: '#e74c3c', icon: 'fas fa-landmark' },
+            'monumento': { nome: 'Monumento', colore: '#3498db', icon: 'fas fa-monument' },
+            'chiesa': { nome: 'Chiesa/Basilica', colore: '#2ecc71', icon: 'fas fa-church' },
+            'palazzo': { nome: 'Palazzo Storico', colore: '#f39c12', icon: 'fas fa-home' },
+            'teatro': { nome: 'Teatro', colore: '#9b59b6', icon: 'fas fa-theater-masks' },
+            'biblioteca': { nome: 'Biblioteca', colore: '#1abc9c', icon: 'fas fa-book' },
+            'parco': { nome: 'Parco/Villa', colore: '#27ae60', icon: 'fas fa-tree' },
+            'area_archeologica': { nome: 'Area Archeologica', colore: '#d35400', icon: 'fas fa-archway' },
+            'altro': { nome: 'Altro', colore: '#7f8c8d', icon: 'fas fa-map-marker-alt' }
+        };
+        
+        // Contatori per statistiche
+        var totalMarkers = 0;
+        var visibleMarkers = 0;
+        var clustersCount = 0;
+        var filteredCount = 0;
+        var activeFilter = 'tutte';
+        var allMarkersLayers = [];
+        var allMarkersData = []; // Per memorizzare tutti i dati dei marker
+        
+        // Funzione per aggiornare tutte le statistiche
+        function updateStats() {
+            $('#total-markers').text(totalMarkers);
+            $('#visible-markers').text(visibleMarkers);
+            $('#clusters-count').text(clustersCount);
+            $('#filtered-count').text(filteredCount);
+            
+            // Aggiorna anche l'overlay
+            $('#overlay-total-markers').text(totalMarkers);
+            $('#overlay-visible-markers').text(visibleMarkers);
+        }
+        
+        // Funzione per calcolare le statistiche dei cluster
+        function updateClusterStats() {
+            // Conta i cluster visibili (semplificato)
+            var visibleLayers = markers.getLayers().filter(function(layer) {
+                return map.getBounds().contains(layer.getLatLng());
+            });
+            
+            // Stima del numero di cluster (non perfetto ma utile)
+            clustersCount = Math.max(1, Math.floor(visibleLayers.length / 3));
+            updateStats();
+        }
+        
+        // Creazione della legenda con scroll
+        function createLegend() {
+            var legendContent = '';
+            var count = 0;
+            
+            for (var key in tipologie) {
+                count++;
+                legendContent += `
+                    <div class="legend-item" data-tipologia="${key}">
+                        <img class="legend-icon" src="icons/${key}.png" alt="${tipologie[key].nome}" title="${tipologie[key].nome}">
+                        <div class="legend-text">${tipologie[key].nome}</div>
+                    </div>
+                `;
+            }
+            
+            $('#legend-content').html(legendContent);
+            $('#legend-count').text(count + ' tipologie');
+            
+            // Aggiungi event listener per filtrare cliccando sulla legenda
+            $('.legend-item').on('click', function() {
+                var tipologia = $(this).data('tipologia');
+                filterByType(tipologia);
+                
+                // Attiva l'elemento cliccato
+                $('.legend-item').removeClass('active');
+                $(this).addClass('active');
+            });
+        }
+        
+        // Creazione dei filtri
+        function createFilters() {
+            var filterButtons = '<button class="filter-btn active" data-filter="tutte">Tutte</button>';
+            
+            for (var key in tipologie) {
+                filterButtons += `<button class="filter-btn" data-filter="${key}">${tipologie[key].nome}</button>`;
+            }
+            
+            $('#filter-buttons').html(filterButtons);
+            
+            // Aggiungi event listener per i filtri
+            $('.filter-btn').on('click', function() {
+                var filter = $(this).data('filter');
+                filterByType(filter);
+                
+                // Aggiorna stato attivo dei bottoni
+                $('.filter-btn').removeClass('active');
+                $(this).addClass('active');
+                
+                // Aggiorna anche la legenda
+                $('.legend-item').removeClass('active');
+                if (filter !== 'tutte') {
+                    $(`.legend-item[data-tipologia="${filter}"]`).addClass('active');
+                }
+            });
+        }
+        
+        // Funzione per filtrare i marker per tipologia
+        function filterByType(tipologia) {
+            activeFilter = tipologia;
+            
+            // Rimuovi tutti i marker dal cluster
+            markers.clearLayers();
+            
+            // Aggiungi solo i marker che corrispondono al filtro
+            var addedCount = 0;
+            allMarkersLayers.forEach(function(layer) {
+                var markerTipologia = layer.feature?.properties?.tipologia || 'altro';
+                
+                if (tipologia === 'tutte' || markerTipologia === tipologia) {
+                    markers.addLayer(layer);
+                    addedCount++;
+                }
+            });
+            
+            filteredCount = addedCount;
+            
+            // Se c'è un filtro attivo, zoom alla posizione dei marker filtrati
+            if (tipologia !== 'tutte' && markers.getLayers().length > 0) {
+                var group = L.featureGroup(markers.getLayers());
+                map.fitBounds(group.getBounds().pad(0.1));
+            }
+            
+            // Aggiorna statistiche
+            updateVisibleMarkersCount();
+            updateClusterStats();
+        }
+        
+        // Funzione per aggiornare il conteggio dei marker visibili
+        function updateVisibleMarkersCount() {
+            var bounds = map.getBounds();
+            visibleMarkers = 0;
+            
+            markers.eachLayer(function(layer) {
+                if (bounds.contains(layer.getLatLng())) {
+                    visibleMarkers++;
+                }
+            });
+            
+            updateStats();
+        }
+        
+        // Funzione per aggiungere un marker con posizione leggermente randomizzata se ci sono sovrapposizioni
+        function addMarkerWithOffset(feature, latlng, tipo) {
+            // Controlla se ci sono già marker in posizioni molto vicine
+            var existingMarkersAtLocation = allMarkersLayers.filter(function(layer) {
+                if (!layer.getLatLng) return false;
+                var existingLatLng = layer.getLatLng();
+                return existingLatLng.distanceTo(latlng) < 10; // Meno di 10 metri
+            });
+            
+            // Se ci sono marker troppo vicini, aggiungi un piccolo offset
+            var offsetLatLng = latlng;
+            if (existingMarkersAtLocation.length > 0) {
+                // Aggiungi un offset casuale molto piccolo (max 15 metri)
+                var offsetLat = latlng.lat + (Math.random() * 0.00014 - 0.00007); // ~ +/- 8 metri
+                var offsetLng = latlng.lng + (Math.random() * 0.00018 - 0.00009); // ~ +/- 10 metri (più a longitudine)
+                offsetLatLng = L.latLng(offsetLat, offsetLng);
+            }
+            
+            // Contenuto del popup migliorato
+            var fotografia = '';
+            if (feature.properties.imageUrl) {
+                fotografia = `<img class="popup-image" src="${feature.properties.imageUrl}" alt="${feature.properties.nome}">`;
+            }
+            
+            var popupContent = `
+                <div class="popup-content">
+                    ${fotografia}
+                    <div class="popup-title">${feature.properties.nome || 'Luogo della cultura'}</div>
+                    <div class="popup-info"><strong>Tipologia:</strong> <span class="popup-tag">${tipologie[tipo].nome}</span></div>
+                    ${feature.properties.indirizzo ? `<div class="popup-info"><strong>Indirizzo:</strong> ${feature.properties.indirizzo}</div>` : ''}
+                    ${feature.properties.descrizione ? `<div class="popup-info">${feature.properties.descrizione}</div>` : ''}
+                    ${feature.properties.orari ? `<div class="popup-info"><strong>Orari:</strong> ${feature.properties.orari}</div>` : ''}
+                </div>
+            `;
+            
+            // Creazione del marker con icona personalizzata
+            var marker = L.marker(offsetLatLng, {
+                icon: L.icon({
+                    iconUrl: `icons/${tipo}.png`,
+                    iconSize: [30, 30], // Marker leggermente più piccoli
+                    iconAnchor: [15, 30],
+                    popupAnchor: [0, -30],
+                    className: 'custom-marker'
+                })
+            }).bindPopup(popupContent);
+            
+            // Aggiungi la feature al marker per riferimento futuro
+            marker.feature = feature;
+            
+            return marker;
+        }
+        
+        // 2) Caricamento del file GeoJSON
+        $.getJSON('./luoghi_cultura_napoli.geojson', function(data) {
+            // Contatore per i marker totali
+            totalMarkers = data.features.length;
+            
+            // Memorizza tutti i dati
+            allMarkersData = data.features;
+            
+            // Creazione della legenda e filtri
+            createLegend();
+            createFilters();
+            
+            // Elaborazione dei dati GeoJSON
+            var featuresProcessed = 0;
+            
+            data.features.forEach(function(feature) {
+                // Filtro per escludere feature senza coordinate
+                if (!feature.geometry || !feature.geometry.coordinates) {
+                    return;
+                }
+                
+                // Converti coordinate [lng, lat] in [lat, lng] per Leaflet
+                var lng = feature.geometry.coordinates[0];
+                var lat = feature.geometry.coordinates[1];
+                
+                // Validazione coordinate (Napoli è approssimativamente tra 40.8 e 40.9 lat, 14.2 e 14.3 lng)
+                if (lat < 40.7 || lat > 41.0 || lng < 14.1 || lng > 14.5) {
+                    console.warn('Coordinate fuori range per Napoli:', feature.properties.nome, lat, lng);
+                    // Correggi coordinate sbagliate impostando una posizione generica nel centro di Napoli
+                    lat = 40.8518 + (Math.random() * 0.03 - 0.015); // Centro Napoli +/- ~1.5km
+                    lng = 14.2681 + (Math.random() * 0.04 - 0.02); // Centro Napoli +/- ~2km
+                }
+                
+                var latlng = L.latLng(lat, lng);
+                
+                // Ottenere il tipo per l'icona (con fallback)
+                var tipo = feature.properties.tipologia || 'altro';
+                if (!tipologie[tipo]) {
+                    tipo = 'altro';
+                }
+                
+                // Crea marker con offset se necessario
+                var marker = addMarkerWithOffset(feature, latlng, tipo);
+                
+                // Aggiunta del marker alla lista di tutti i layer
+                allMarkersLayers.push(marker);
+                
+                // Aggiunta del marker al cluster group (tutti inizialmente)
+                markers.addLayer(marker);
+                
+                featuresProcessed++;
+            });
+            
+            console.log('Marker elaborati:', featuresProcessed, 'di', totalMarkers);
+            
+            // Aggiunta del cluster group alla mappa
+            map.addLayer(markers);
+            
+            // Aggiornamento delle statistiche iniziali
+            updateStats();
+            updateClusterStats();
+            updateVisibleMarkersCount();
+            filteredCount = totalMarkers;
+            
+            // Aggiornamento contatore marker visibili quando cambia la vista
+            map.on('moveend', function() {
+                updateVisibleMarkersCount();
+                updateClusterStats();
+            });
+            
+            // Aggiornamento quando cambia lo zoom
+            map.on('zoomend', function() {
+                updateClusterStats();
+            });
+            
+        }).fail(function(jqxhr, textStatus, error) {
+            // Gestione errore se il file GeoJSON non viene trovato
+            console.error("Errore nel caricamento del file GeoJSON:", textStatus, error);
+            
+            // Mostra messaggio di errore
+            L.popup()
+                .setLatLng([40.8518, 14.2681])
+                .setContent('<div class="popup-content"><div class="popup-title">File GeoJSON non trovato</div><div class="popup-info">Il file <code>luoghi_cultura_napoli.geojson</code> non è disponibile. Verifica che sia nella directory corretta.</div><div class="popup-info">Nel frattempo, sono stati caricati dati di esempio.</div></div>')
+                .openOn(map);
+            
+            // Aggiunta di dati di esempio per dimostrazione
+            addSampleData();
+        });
+        
+        // Funzione per aggiungere dati di esempio se il GeoJSON non è disponibile
+        function addSampleData() {
+            // Dati di esempio per luoghi della cultura a Napoli
+            var sampleData = {
+                "type": "FeatureCollection",
+                "features": []
+            };
+            
+            // Aggiungiamo luoghi reali di Napoli con coordinate realistiche
+            var napoliPlaces = [
+                {
+                    nome: "Museo Archeologico Nazionale",
+                    tipologia: "museo",
+                    indirizzo: "Piazza Museo, 19",
+                    descrizione: "Uno dei più importanti musei archeologici al mondo con reperti dall'epoca preistorica all'età romana.",
+                    orari: "9:00-19:30, chiuso martedì",
+                    lat: 40.8534,
+                    lng: 14.2534
+                },
+                {
+                    nome: "Palazzo Reale",
+                    tipologia: "palazzo",
+                    indirizzo: "Piazza del Plebiscito, 1",
+                    descrizione: "Residenza storica dei sovrani di Napoli per secoli, oggi museo e sede della biblioteca nazionale.",
+                    orari: "9:00-20:00, chiuso mercoledì",
+                    lat: 40.8359,
+                    lng: 14.2506
+                },
+                {
+                    nome: "Teatro San Carlo",
+                    tipologia: "teatro",
+                    indirizzo: "Via San Carlo, 98/F",
+                    descrizione: "Uno dei teatri d'opera più antichi e prestigiosi al mondo, inaugurato nel 1737.",
+                    orari: "Visite guidate 10:30-16:30",
+                    lat: 40.8376,
+                    lng: 14.2497
+                },
+                {
+                    nome: "Cappella Sansevero",
+                    tipologia: "monumento",
+                    indirizzo: "Via Francesco de Sanctis, 19",
+                    descrizione: "Famosa per le opere d'arte, tra cui il Cristo Velato, capolavoro della scultura mondiale.",
+                    orari: "9:00-19:00, chiuso martedì",
+                    lat: 40.8475,
+                    lng: 14.2563
+                },
+                {
+                    nome: "Castel dell'Ovo",
+                    tipologia: "monumento",
+                    indirizzo: "Via Eldorado, 3",
+                    descrizione: "Il castello più antico di Napoli, situato sull'isolotto di Megaride con vista panoramica sul golfo.",
+                    orari: "9:00-19:00",
+                    lat: 40.8283,
+                    lng: 14.2476
+                },
+                {
+                    nome: "Certosa di San Martino",
+                    tipologia: "chiesa",
+                    indirizzo: "Largo San Martino, 5",
+                    descrizione: "Complesso monastico con vista panoramica sulla città e importante museo di arte napoletana.",
+                    orari: "8:30-19:30, chiuso mercoledì",
+                    lat: 40.8431,
+                    lng: 14.2412
+                },
+                {
+                    nome: "Parco di Capodimonte",
+                    tipologia: "parco",
+                    indirizzo: "Via Miano, 4",
+                    descrizione: "Vasto parco cittadino che ospita il Museo di Capodimonte e la Reggia di Capodimonte.",
+                    orari: "7:30-19:30 (varia per stagione)",
+                    lat: 40.8712,
+                    lng: 14.2502
+                },
+                {
+                    nome: "Biblioteca Nazionale",
+                    tipologia: "biblioteca",
+                    indirizzo: "Piazza del Plebiscito, 1",
+                    descrizione: "Una delle più importanti biblioteche italiane con un patrimonio di oltre 2 milioni di volumi.",
+                    orari: "8:30-19:00, chiuso domenica",
+                    lat: 40.8367,
+                    lng: 14.2491
+                },
+                {
+                    nome: "Catacombe di San Gennaro",
+                    tipologia: "area_archeologica",
+                    indirizzo: "Via Capodimonte, 13",
+                    descrizione: "Antiche catacombe paleocristiane con affreschi e mosaici di notevole importanza storica.",
+                    orari: "10:00-17:00, solo visite guidate",
+                    lat: 40.8642,
+                    lng: 14.2519
+                },
+                {
+                    nome: "Galleria Umberto I",
+                    tipologia: "altro",
+                    indirizzo: "Via San Carlo",
+                    descrizione: "Galleria commerciale di fine Ottocento in stile liberty, cuore del centro storico di Napoli.",
+                    orari: "Sempre accessibile",
+                    lat: 40.8383,
+                    lng: 14.2492
+                }
+            ];
+            
+            // Crea features dai dati
+            napoliPlaces.forEach(function(place, index) {
+                sampleData.features.push({
+                    type: "Feature",
+                    properties: {
+                        nome: place.nome,
+                        tipologia: place.tipologia,
+                        indirizzo: place.indirizzo,
+                        descrizione: place.descrizione,
+                        orari: place.orari
+                    },
+                    geometry: {
+                        type: "Point",
+                        coordinates: [place.lng, place.lat]
+                    }
+                });
+            });
+            
+            // Elaborazione dei dati di esempio
+            totalMarkers = sampleData.features.length;
+            allMarkersData = sampleData.features;
+            createLegend();
+            createFilters();
+            
+            sampleData.features.forEach(function(feature) {
+                var lng = feature.geometry.coordinates[0];
+                var lat = feature.geometry.coordinates[1];
+                var latlng = L.latLng(lat, lng);
+                
+                var tipo = feature.properties.tipologia || 'altro';
+                var marker = addMarkerWithOffset(feature, latlng, tipo);
+                
+                marker.feature = feature;
+                allMarkersLayers.push(marker);
+                markers.addLayer(marker);
+            });
+            
+            map.addLayer(markers);
+            updateVisibleMarkersCount();
+            updateClusterStats();
+            filteredCount = totalMarkers;
+            updateStats();
+        }
+        
+        // Gestione dei bottoni
+        $('#zoomToNapoli').on('click', function() {
+            map.setView([40.8518, 14.2681], 13);
+        });
+        
+        $('#showAllMarkers').on('click', function() {
+            if (markers.getLayers().length > 0) {
+                map.fitBounds(markers.getBounds().pad(0.1));
+            }
+        });
+        
+        $('#resetFilters').on('click', function() {
+            filterByType('tutte');
+            $('.filter-btn').removeClass('active');
+            $('.filter-btn[data-filter="tutte"]').addClass('active');
+            $('.legend-item').removeClass('active');
+        });
+        
+        // Inizializza la mappa con animazione
+        setTimeout(function() {
+            document.querySelectorAll('.fade-in').forEach(el => {
+                el.style.opacity = '1';
+            });
+        }, 100);
+        
+        // Aggiungi stili CSS per i cluster
+        var clusterStyle = document.createElement('style');
+        clusterStyle.textContent = `
+            .marker-cluster {
+                background-color: rgba(0, 82, 165, 0.7);
+                color: white;
+                border-radius: 50%;
+                text-align: center;
+                font-weight: bold;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+                border: 2px solid white;
+            }
+            .marker-cluster-small {
+                width: 35px !important;
+                height: 35px !important;
+                font-size: 13px !important;
+            }
+            .marker-cluster-medium {
+                width: 45px !important;
+                height: 45px !important;
+                font-size: 15px !important;
+                background-color: rgba(0, 60, 122, 0.8);
+            }
+            .marker-cluster-large {
+                width: 55px !important;
+                height: 55px !important;
+                font-size: 17px !important;
+                background-color: rgba(231, 76, 60, 0.8);
+            }
+        `;
+        document.head.appendChild(clusterStyle);
+    </script>
+</body>
+</html>
